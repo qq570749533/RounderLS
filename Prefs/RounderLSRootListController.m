@@ -1,14 +1,15 @@
 #import "RounderLSRootListController.h"
+#import <objc/runtime.h>
+#import <objc/message.h>
+#import <stdlib.h>
+
+static NSString *const kRounderLSDefaultsDomain = @"com.azzou.rounderls";
 
 @implementation RounderLSRootListController
 
 - (void)viewDidLoad {
 
 	[super viewDidLoad];
-
-	prefs = [[HBPreferences alloc] initWithIdentifier: @"com.azzou.rouderLS"];
-
-	self.hb_appearanceSettings = [[RounderLSAppearanceSettings alloc] init];
 
 	self.titleLabel = [[UILabel alloc] initWithFrame:CGRectMake(0,0,10,10)];
 	self.titleLabel.translatesAutoresizingMaskIntoConstraints = NO;
@@ -56,7 +57,8 @@
 	UIAlertController *resetAlert = [UIAlertController alertControllerWithTitle:@"RounderLS" message:@"You are about to erase all your preferences. Continue ?" preferredStyle:UIAlertControllerStyleActionSheet];
 	UIAlertAction *cancelAction = [UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil];
 	UIAlertAction *confirmAction = [UIAlertAction actionWithTitle:@"Continue" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *action) {
-		[prefs removeAllObjects];
+		NSUserDefaults *defaults = [[NSUserDefaults alloc] initWithSuiteName:kRounderLSDefaultsDomain];
+		[defaults removeObjectForKey:@"cornerRadius"];
 		[self respring];
 	}];
 
@@ -68,12 +70,19 @@
 
 - (void)respring {
 
-	if ([[NSFileManager defaultManager] fileExistsAtPath:@"/Library/MobileSubstrate/DynamicLibraries/shuffle.dylib"]) {
-		HBPreferences *shufflePrefs = [[HBPreferences alloc] initWithIdentifier: @"com.creaturecoding.shuffle"];
-		[HBRespringController respringAndReturnTo:[NSURL URLWithString:[NSString stringWithFormat:@"Prefs:root=%@&path=RounderLS", [shufflePrefs objectForKey:@"kTweaksGroupName" default:@"Tweaks"]]]];
-	} else {
-		[HBRespringController respringAndReturnTo:[NSURL URLWithString:[NSString stringWithFormat:@"Prefs:root=RounderLS"]]];
+	@try {
+		Class serviceClass = objc_getClass("FBSSystemService");
+		if (serviceClass) {
+			id service = [serviceClass sharedInstance];
+			if (service && [service respondsToSelector:@selector(restartSpringBoard)]) {
+				((void (*)(id, SEL))objc_msgSend)(service, @selector(restartSpringBoard));
+				return;
+			}
+		}
+	} @catch (__unused NSException *e) {
 	}
+
+	system("killall -9 SpringBoard");
 }
 
 @end

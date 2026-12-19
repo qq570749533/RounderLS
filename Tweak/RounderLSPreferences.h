@@ -1,5 +1,3 @@
-#import <Cephei/HBPreferences.h>
-
-HBPreferences   *prefs;
+#import <UIKit/UIKit.h>
 
 CGFloat			cornerRadius;

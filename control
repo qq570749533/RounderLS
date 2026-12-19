@@ -1,11 +1,11 @@
 Package: com.azzou.rounderls
 Name: RounderLS
 Version: 1.5
-Architecture: iphoneos-arm
+Architecture: iphoneos-arm64e
 Description: A little tweak to make your LockScreen rounder !
 Maintainer: Azzou
 Author: Azzou
 Section: Tweaks
-Depends: mobilesubstrate, firmware (>= 13), ws.hbang.common (>= 1.16)
+Depends: mobilesubstrate, firmware (>= 13)
 Icon: https://raw.githubusercontent.com/AzzouDuGhetto/repo/master/depictions/rounderls/assets/icon.png
 SileoDepiction: https://raw.githubusercontent.com/AzzouDuGhetto/repo/master/depictions/rounderls/modernDepiction.json

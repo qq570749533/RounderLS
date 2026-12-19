@@ -1,5 +1,18 @@
 #import "RounderLS.h"
 
+// 偏好域与上游一致：com.azzou.rounderls
+static NSString *const kRounderLSDefaultsDomain = @"com.azzou.rounderls";
+static const CGFloat kRounderLSDefaultRadius = 39.0;
+
+static NSUserDefaults *RounderLSPrefs(void) {
+	static NSUserDefaults *defaults;
+	static dispatch_once_t once;
+	dispatch_once(&once, ^{
+		defaults = [[NSUserDefaults alloc] initWithSuiteName:kRounderLSDefaultsDomain];
+	});
+	return defaults;
+}
+
 %group RounderLS
 
 %hook SBCoverSheetPrimarySlidingViewController
@@ -49,9 +62,9 @@
 
 %ctor {
 
-	prefs = [[HBPreferences alloc] initWithIdentifier:@"com.azzou.rounderls"];
-
-	[prefs registerFloat:&cornerRadius default:39.0 forKey:@"cornerRadius"];
+	NSUserDefaults *defaults = RounderLSPrefs();
+	id stored = [defaults objectForKey:@"cornerRadius"];
+	cornerRadius = stored ? [stored floatValue] : kRounderLSDefaultRadius;
 
 	%init(RounderLS);
 }
