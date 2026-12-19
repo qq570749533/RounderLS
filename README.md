@@ -1,6 +1,6 @@
 # RounderLS
 
-A little tweak to make your LockScreen rounder !
+一个让锁屏边角更圆润的小插件。
 
 ## 说明
 
