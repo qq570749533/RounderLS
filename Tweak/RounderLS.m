@@ -40,18 +40,17 @@ static void (*orig_viewDidAppear)(id self, SEL _cmd, BOOL animated);
 static void (*orig_viewWillDisappear)(id self, SEL _cmd, BOOL animated);
 
 // 锁屏两张背景视图：root = self.view.subviews[0]，child = self.childViewControllers[0].view
-static UIView *RLRootView(id self) {
-	return [self.view.subviews firstObject];
+static UIView *RLRootView(UIViewController *vc) {
+	return [vc.view.subviews firstObject];
 }
 
-static UIView *RLChildView(id self) {
-	UIViewController *child = [self.childViewControllers firstObject];
-	return child.view;
+static UIView *RLChildView(UIViewController *vc) {
+	return [vc.childViewControllers firstObject].view;
 }
 
 // 首次布局：贴连续圆角并裁剪
-static void RLStyleRound(id self) {
-	for (UIView *v in @[RLRootView(self), RLChildView(self)]) {
+static void RLStyleRound(UIViewController *vc) {
+	for (UIView *v in @[RLRootView(vc), RLChildView(vc)]) {
 		if (!v) continue;
 		v.clipsToBounds = YES;
 		v.layer.maskedCorners = kCALayerMinXMaxYCorner | kCALayerMaxXMaxYCorner;
@@ -61,22 +60,22 @@ static void RLStyleRound(id self) {
 }
 
 // 后续只复位半径，不重设裁剪/遮罩属性（与上游等价）
-static void RLSetRadius(id self, CGFloat radius) {
-	RLRootView(self).layer.cornerRadius = radius;
-	RLChildView(self).layer.cornerRadius = radius;
+static void RLSetRadius(UIViewController *vc, CGFloat radius) {
+	RLRootView(vc).layer.cornerRadius = radius;
+	RLChildView(vc).layer.cornerRadius = radius;
 }
 
-static void repl_viewDidLoad(id self, SEL _cmd) {
+static void repl_viewDidLoad(UIViewController *self, SEL _cmd) {
 	orig_viewDidLoad(self, _cmd);
 	RLStyleRound(self);
 }
 
-static void repl_viewDidAppear(id self, SEL _cmd, BOOL animated) {
+static void repl_viewDidAppear(UIViewController *self, SEL _cmd, BOOL animated) {
 	RLSetRadius(self, 0.0);
 	orig_viewDidAppear(self, _cmd, animated);
 }
 
-static void repl_viewWillDisappear(id self, SEL _cmd, BOOL animated) {
+static void repl_viewWillDisappear(UIViewController *self, SEL _cmd, BOOL animated) {
 	RLSetRadius(self, cornerRadius);
 	orig_viewWillDisappear(self, _cmd, animated);
 }
