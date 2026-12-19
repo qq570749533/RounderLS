@@ -2,6 +2,9 @@
 #import <objc/runtime.h>
 #import <objc/message.h>
 #import <stdlib.h>
+#import <spawn.h>
+
+extern char **environ;
 
 static NSString *const kRounderLSDefaultsDomain = @"com.azzou.rounderls";
 
@@ -73,16 +76,19 @@ static NSString *const kRounderLSDefaultsDomain = @"com.azzou.rounderls";
 	@try {
 		Class serviceClass = objc_getClass("FBSSystemService");
 		if (serviceClass) {
-			id service = [serviceClass sharedInstance];
-			if (service && [service respondsToSelector:@selector(restartSpringBoard)]) {
-				((void (*)(id, SEL))objc_msgSend)(service, @selector(restartSpringBoard));
+			id service = ((id (*)(id, SEL))objc_msgSend)((id)serviceClass, sel_registerName("sharedInstance"));
+			SEL restart = sel_registerName("restartSpringBoard");
+			if (service && [service respondsToSelector:restart]) {
+				((void (*)(id, SEL))objc_msgSend)(service, restart);
 				return;
 			}
 		}
 	} @catch (__unused NSException *e) {
 	}
 
-	system("killall -9 SpringBoard");
+	pid_t pid;
+	char *argv[] = {"/usr/bin/killall", "-9", "SpringBoard", NULL};
+	posix_spawn(&pid, "/usr/bin/killall", NULL, NULL, argv, environ);
 }
 
 @end
