@@ -1,16 +1,14 @@
 #import <UIKit/UIKit.h>
 #import <objc/runtime.h>
-#import <objc/message.h>
 #import <dlfcn.h>
 #import <QuartzCore/QuartzCore.h>
 
 // 纯功能版：锁屏圆角半径固定为上游默认值，不提供设置面板与可调选项。
 static const CGFloat kRounderLSCornerRadius = 39.0;
 
-// Substrate / libhooker 的挂钩函数运行时从已加载进程解析，不硬链接标准框架：
-// roothide 环境标准 /Library/Frameworks/CydiaSubstrate 路径不可见，硬链接会导致
-// dylib 缺库路径而整体加载失败（挂钩与初始化都不会执行）。
-typedef void (*RLMSHookMessageExFn)(Class _class, SEL _selector, IMP _replacement, IMP *_result);
+// Substrate / libhooker 挂钩函数运行时解析，不硬链接标准框架：
+// roothide 环境标准 CydiaSubstrate 路径不可见，硬链接会导致 dylib 缺库路径整体加载失败。
+typedef void (*RLMSHookMessageExFn)(Class, SEL, IMP, IMP *);
 
 static RLMSHookMessageExFn RLMSHook(void) {
 	static RLMSHookMessageExFn fn;
@@ -33,22 +31,21 @@ static RLMSHookMessageExFn RLMSHook(void) {
 }
 
 // 原始 IMP 缓存
-static void (*orig_viewDidLoad)(UIViewController *self, SEL _cmd);
-static void (*orig_viewDidAppear)(UIViewController *self, SEL _cmd, BOOL animated);
-static void (*orig_viewWillDisappear)(UIViewController *self, SEL _cmd, BOOL animated);
+static void (*orig_viewDidLoad)(UIViewController *, SEL);
+static void (*orig_viewDidAppear)(UIViewController *, SEL, BOOL);
+static void (*orig_viewWillDisappear)(UIViewController *, SEL, BOOL);
 
 // 锁屏两张背景视图：root = self.view.subviews[0]，child = self.childViewControllers[0].view
-static UIView *RLRootView(UIViewController *vc) {
-	return [vc.view.subviews firstObject];
-}
-
-static UIView *RLChildView(UIViewController *vc) {
-	return [vc.childViewControllers firstObject].view;
+static void RLBackgroundViews(UIViewController *vc, UIView **outRoot, UIView **outChild) {
+	*outRoot = [vc.view.subviews firstObject];
+	*outChild = [vc.childViewControllers firstObject].view;
 }
 
 // 首次布局：贴连续圆角并裁剪
 static void RLStyleRound(UIViewController *vc) {
-	for (UIView *v in @[RLRootView(vc), RLChildView(vc)]) {
+	UIView *root, *child;
+	RLBackgroundViews(vc, &root, &child);
+	for (UIView *v in @[root, child]) {
 		if (!v) continue;
 		v.clipsToBounds = YES;
 		v.layer.maskedCorners = kCALayerMinXMaxYCorner | kCALayerMaxXMaxYCorner;
@@ -59,8 +56,10 @@ static void RLStyleRound(UIViewController *vc) {
 
 // 后续只复位半径，不重设裁剪/遮罩属性（与上游等价）
 static void RLSetRadius(UIViewController *vc, CGFloat radius) {
-	RLRootView(vc).layer.cornerRadius = radius;
-	RLChildView(vc).layer.cornerRadius = radius;
+	UIView *root, *child;
+	RLBackgroundViews(vc, &root, &child);
+	root.layer.cornerRadius = radius;
+	child.layer.cornerRadius = radius;
 }
 
 static void repl_viewDidLoad(UIViewController *self, SEL _cmd) {
