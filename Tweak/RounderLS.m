@@ -4,10 +4,8 @@
 #import <dlfcn.h>
 #import <QuartzCore/QuartzCore.h>
 
-// 偏好域与上游一致：com.azzou.rounderls
-static NSString *const kRounderLSDefaultsDomain = @"com.azzou.rounderls";
-static const CGFloat kRounderLSDefaultRadius = 39.0;
-static CGFloat cornerRadius = kRounderLSDefaultRadius;
+// 纯功能版：锁屏圆角半径固定为上游默认值，不提供设置面板与可调选项。
+static const CGFloat kRounderLSCornerRadius = 39.0;
 
 // Substrate / libhooker 的挂钩函数运行时从已加载进程解析，不硬链接标准框架：
 // roothide 环境标准 /Library/Frameworks/CydiaSubstrate 路径不可见，硬链接会导致
@@ -35,9 +33,9 @@ static RLMSHookMessageExFn RLMSHook(void) {
 }
 
 // 原始 IMP 缓存
-static void (*orig_viewDidLoad)(id self, SEL _cmd);
-static void (*orig_viewDidAppear)(id self, SEL _cmd, BOOL animated);
-static void (*orig_viewWillDisappear)(id self, SEL _cmd, BOOL animated);
+static void (*orig_viewDidLoad)(UIViewController *self, SEL _cmd);
+static void (*orig_viewDidAppear)(UIViewController *self, SEL _cmd, BOOL animated);
+static void (*orig_viewWillDisappear)(UIViewController *self, SEL _cmd, BOOL animated);
 
 // 锁屏两张背景视图：root = self.view.subviews[0]，child = self.childViewControllers[0].view
 static UIView *RLRootView(UIViewController *vc) {
@@ -55,7 +53,7 @@ static void RLStyleRound(UIViewController *vc) {
 		v.clipsToBounds = YES;
 		v.layer.maskedCorners = kCALayerMinXMaxYCorner | kCALayerMaxXMaxYCorner;
 		v.layer.cornerCurve = kCACornerCurveContinuous;
-		v.layer.cornerRadius = cornerRadius;
+		v.layer.cornerRadius = kRounderLSCornerRadius;
 	}
 }
 
@@ -76,16 +74,12 @@ static void repl_viewDidAppear(UIViewController *self, SEL _cmd, BOOL animated) 
 }
 
 static void repl_viewWillDisappear(UIViewController *self, SEL _cmd, BOOL animated) {
-	RLSetRadius(self, cornerRadius);
+	RLSetRadius(self, kRounderLSCornerRadius);
 	orig_viewWillDisappear(self, _cmd, animated);
 }
 
 __attribute__((constructor))
 static void RounderLSConstructor(void) {
-	NSUserDefaults *defaults = [[NSUserDefaults alloc] initWithSuiteName:kRounderLSDefaultsDomain];
-	id stored = [defaults objectForKey:@"cornerRadius"];
-	cornerRadius = stored ? [stored floatValue] : kRounderLSDefaultRadius;
-
 	Class cls = objc_getClass("SBCoverSheetPrimarySlidingViewController");
 	if (!cls) return;
 
