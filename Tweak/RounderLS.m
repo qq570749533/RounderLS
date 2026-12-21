@@ -58,8 +58,10 @@ static void RLStyleRound(UIViewController *vc) {
 static void RLSetRadius(UIViewController *vc, CGFloat radius) {
 	UIView *root, *child;
 	RLBackgroundViews(vc, &root, &child);
-	root.layer.cornerRadius = radius;
-	child.layer.cornerRadius = radius;
+	for (UIView *v in @[root, child]) {
+		if (!v) continue;
+		v.layer.cornerRadius = radius;
+	}
 }
 
 static void repl_viewDidLoad(UIViewController *self, SEL _cmd) {
