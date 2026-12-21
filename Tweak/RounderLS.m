@@ -45,12 +45,17 @@ static void RLBackgroundViews(UIViewController *vc, UIView **outRoot, UIView **o
 static void RLStyleRound(UIViewController *vc) {
 	UIView *root, *child;
 	RLBackgroundViews(vc, &root, &child);
-	for (UIView *v in @[root, child]) {
-		if (!v) continue;
-		v.clipsToBounds = YES;
-		v.layer.maskedCorners = kCALayerMinXMaxYCorner | kCALayerMaxXMaxYCorner;
-		v.layer.cornerCurve = kCACornerCurveContinuous;
-		v.layer.cornerRadius = kRounderLSCornerRadius;
+	if (root) {
+		root.clipsToBounds = YES;
+		root.layer.maskedCorners = kCALayerMinXMaxYCorner | kCALayerMaxXMaxYCorner;
+		root.layer.cornerCurve = kCACornerCurveContinuous;
+		root.layer.cornerRadius = kRounderLSCornerRadius;
+	}
+	if (child) {
+		child.clipsToBounds = YES;
+		child.layer.maskedCorners = kCALayerMinXMaxYCorner | kCALayerMaxXMaxYCorner;
+		child.layer.cornerCurve = kCACornerCurveContinuous;
+		child.layer.cornerRadius = kRounderLSCornerRadius;
 	}
 }
 
@@ -58,25 +63,23 @@ static void RLStyleRound(UIViewController *vc) {
 static void RLSetRadius(UIViewController *vc, CGFloat radius) {
 	UIView *root, *child;
 	RLBackgroundViews(vc, &root, &child);
-	for (UIView *v in @[root, child]) {
-		if (!v) continue;
-		v.layer.cornerRadius = radius;
-	}
+	if (root) root.layer.cornerRadius = radius;
+	if (child) child.layer.cornerRadius = radius;
 }
 
 static void repl_viewDidLoad(UIViewController *self, SEL _cmd) {
-	orig_viewDidLoad(self, _cmd);
+	if (orig_viewDidLoad) orig_viewDidLoad(self, _cmd);
 	RLStyleRound(self);
 }
 
 static void repl_viewDidAppear(UIViewController *self, SEL _cmd, BOOL animated) {
 	RLSetRadius(self, 0.0);
-	orig_viewDidAppear(self, _cmd, animated);
+	if (orig_viewDidAppear) orig_viewDidAppear(self, _cmd, animated);
 }
 
 static void repl_viewWillDisappear(UIViewController *self, SEL _cmd, BOOL animated) {
 	RLSetRadius(self, kRounderLSCornerRadius);
-	orig_viewWillDisappear(self, _cmd, animated);
+	if (orig_viewWillDisappear) orig_viewWillDisappear(self, _cmd, animated);
 }
 
 __attribute__((constructor))
