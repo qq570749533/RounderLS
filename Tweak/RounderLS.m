@@ -11,23 +11,29 @@ static const CGFloat kRounderLSCornerRadius = 39.0;
 typedef void (*RLMSHookMessageExFn)(Class, SEL, IMP, IMP *);
 
 static RLMSHookMessageExFn RLMSHook(void) {
-	static RLMSHookMessageExFn fn;
-	static dispatch_once_t once;
-	dispatch_once(&once, ^{
-		fn = (RLMSHookMessageExFn)dlsym(RTLD_DEFAULT, "MSHookMessageEx");
-		if (fn) return;
+	static RLMSHookMessageExFn cached;
+	static int resolved;
+	if (resolved) return cached;
+	resolved = 1;
+
+	RLMSHookMessageExFn fn = (RLMSHookMessageExFn)dlsym(RTLD_DEFAULT, "MSHookMessageEx");
+	if (!fn) {
 		// 全局命名空间未导出时，按候选路径载入 substrate/libhooker 兼容库再取符号
 		const char *paths[] = {
 			"@loader_path/.jbroot/usr/lib/libsubstrate.dylib",
 			"/usr/lib/libsubstrate.dylib",
 			"/Library/Frameworks/CydiaSubstrate.framework/CydiaSubstrate",
 		};
-		for (size_t i = 0; i < sizeof(paths) / sizeof(paths[0]) && !fn; i++) {
+		for (size_t i = 0; i < sizeof(paths) / sizeof(paths[0]); i++) {
 			void *handle = dlopen(paths[i], RTLD_NOW | RTLD_GLOBAL);
-			if (handle) fn = (RLMSHookMessageExFn)dlsym(handle, "MSHookMessageEx");
+			if (handle) {
+				fn = (RLMSHookMessageExFn)dlsym(handle, "MSHookMessageEx");
+				if (fn) break;
+			}
 		}
-	});
-	return fn;
+	}
+	cached = fn;
+	return cached;
 }
 
 // 原始 IMP 缓存

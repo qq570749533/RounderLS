@@ -1,6 +1,6 @@
 Package: com.azzou.rounderls
 Name: RounderLS
-Version: 1.5.7
+Version: 1.5.8
 Architecture: iphoneos-arm64e
 Description: 一个让锁屏边角更圆润的小插件。
 Maintainer: Azzou
