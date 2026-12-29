@@ -12,9 +12,7 @@ typedef void (*RLMSHookMessageExFn)(Class, SEL, IMP, IMP *);
 
 static RLMSHookMessageExFn RLMSHook(void) {
 	static RLMSHookMessageExFn cached;
-	static int resolved;
-	if (resolved) return cached;
-	resolved = 1;
+	if (cached) return cached; // 只缓存成功结果，失败留待补装时重试
 
 	RLMSHookMessageExFn fn = (RLMSHookMessageExFn)dlsym(RTLD_DEFAULT, "MSHookMessageEx");
 	if (!fn) {
@@ -88,15 +86,34 @@ static void repl_viewWillDisappear(UIViewController *self, SEL _cmd, BOOL animat
 	if (orig_viewWillDisappear) orig_viewWillDisappear(self, _cmd, animated);
 }
 
-__attribute__((constructor))
-static void RounderLSConstructor(void) {
+// 补装：目标类/hook 符号在构造时未就绪就永久失效。安装幂等化，
+// 构造时先试，失败等 bundle 加载与应用启动完成通知再补装。
+static BOOL rl_installed = NO;
+
+static BOOL RounderLSTryInstall(void) {
+	if (rl_installed) return YES;
 	Class cls = objc_getClass("SBCoverSheetPrimarySlidingViewController");
-	if (!cls) return;
+	if (!cls) return NO;
 
 	RLMSHookMessageExFn hook = RLMSHook();
-	if (!hook) return;
+	if (!hook) return NO;
 
 	hook(cls, @selector(viewDidLoad),        (IMP)repl_viewDidLoad,        (IMP *)&orig_viewDidLoad);
 	hook(cls, @selector(viewDidAppear:),     (IMP)repl_viewDidAppear,     (IMP *)&orig_viewDidAppear);
 	hook(cls, @selector(viewWillDisappear:), (IMP)repl_viewWillDisappear, (IMP *)&orig_viewWillDisappear);
+	if (!orig_viewDidLoad || !orig_viewDidAppear || !orig_viewWillDisappear) return NO;
+	rl_installed = YES;
+	return YES;
+}
+
+__attribute__((constructor))
+static void RounderLSConstructor(void) {
+	if (RounderLSTryInstall()) return;
+	NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
+	[center addObserverForName:NSBundleDidLoadNotification object:nil
+	                     queue:[NSOperationQueue mainQueue]
+	                usingBlock:^(__unused NSNotification *note) { RounderLSTryInstall(); }];
+	[center addObserverForName:UIApplicationDidFinishLaunchingNotification object:nil
+	                     queue:[NSOperationQueue mainQueue]
+	                usingBlock:^(__unused NSNotification *note) { RounderLSTryInstall(); }];
 }
