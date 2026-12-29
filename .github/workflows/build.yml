@@ -53,7 +53,7 @@ jobs:
       - name: 组装 staging 并重签
         run: |
           set -euo pipefail
-          DYLIB=$(find .theos/obj Tweak/.theos/obj -name 'RounderLS.dylib' 2>/dev/null | head -1)
+          DYLIB=$(find Tweak/.theos/obj .theos/obj -name 'RounderLS.dylib' 2>/dev/null | head -1 || true)
           [ -n "$DYLIB" ]
           echo "DYLIB=$DYLIB"
           lipo -info "$DYLIB"
