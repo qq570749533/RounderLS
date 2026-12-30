@@ -1,13 +1,16 @@
 # RounderLS
 
-一个让锁屏边角更圆润的小插件。
+RounderLS：让锁屏边角更圆润的小插件（thin arm64e / RootHide）
 
-## 说明
+## 基本信息
 
-纯功能版：只给锁屏背景视图贴连续圆角，圆角半径固定为上游默认值 `39.0`，不提供设置面板与可调选项。
+- 包名：`com.azzou.rounderls`
+- 当前版本：`1.5.9`
+- 架构：`iphoneos-arm64e`
+- 依赖：`mobilesubstrate, firmware (>= 13)`
+- 构建：GitHub Actions，Intel 免 brew（macos-15-intel）
 
-- 仅注入 `SpringBoard`
-- 无设置页、无偏好读写、无额外框架依赖
-- 挂钩函数运行时 dlsym 解析，不硬链接 CydiaSubstrate 框架（适配 roothide 隐根环境）
+## 功能
 
-安装后注销一次生效。
+- 让锁屏边角更圆润。
+- 无设置，装完注销生效。
